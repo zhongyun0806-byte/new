@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="学英语">
+<title>英语学习时间轴</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0F172A;
+    --surface: #1E293B;
+    --surface2: #243044;
+    --border: #334155;
+    --text: #F1F5F9;
+    --text2: #94A3B8;
+    --text3: #64748B;
+    --orange: #F97316;
+    --pink: #EC4899;
+    --blue: #0EA5E9;
+    --purple: #8B5CF6;
+    --green: #10B981;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Serif SC', serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV BAR ── */
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 520px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 10px 4px 8px; gap: 3px; cursor: pointer;
+    font-size: 10px; color: var(--text3); letter-spacing: 0.05em;
+    border: none; background: none; transition: color 0.2s;
+    font-family: inherit;
+  }
+  .nav-btn .icon { font-size: 22px; }
+  .nav-btn.active { color: var(--orange); }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--bg) 0%, #1a0f2e 100%);
+    padding: 52px 20px 24px;
+    position: sticky; top: 0; z-index: 50;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-label {
+    font-size: 11px; color: var(--orange); letter-spacing: 0.2em;
+    font-family: monospace; margin-bottom: 6px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; color: var(--text); font-weight: 700;
+  }
+  .header h1 span { color: var(--orange); font-style: italic; }
+
+  /* ── PROGRESS BAR ── */
+  .prog-wrap { margin-top: 14px; }
+  .prog-meta { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 11px; }
+  .prog-track { background: var(--border); border-radius: 99px; height: 6px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--orange), var(--pink)); transition: width 0.6s ease; }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 16px 16px calc(80px + var(--safe-bottom)); }
+  .page.active { display: block; }
+
+  /* ── PHASE CARDS ── */
+  .phase { margin-bottom: 14px; }
+  .phase-head {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border-radius: 16px 16px 0 0;
+    padding: 14px 16px; cursor: pointer;
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+    border-radius: 16px;
+  }
+  .phase-head.open { border-radius: 16px 16px 0 0; }
+  .phase-head:active { background: var(--surface2); }
+  .phase-dot {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    border: 2px solid;
+  }
+  .phase-info { flex: 1; min-width: 0; }
+  .phase-tag {
+    font-size: 10px; font-family: monospace; border-radius: 99px;
+    padding: 2px 8px; border: 1px solid; display: inline-block; margin-bottom: 4px;
+  }
+  .phase-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .phase-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .phase-prog-mini { text-align: right; }
+  .phase-prog-mini .count { font-size: 12px; font-family: monospace; }
+  .mini-bar { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin-top: 5px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+
+  .phase-body {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: none; border-radius: 0 0 16px 16px;
+    overflow: hidden; display: none;
+  }
+  .phase-body.open { display: block; }
+
+  .task-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; cursor: pointer; transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item:active { background: var(--surface2); }
+  .task-check {
+    width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+    border: 2px solid; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all 0.2s;
+  }
+  .task-check.done { color: white; }
+  .task-text { flex: 1; font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .task-text.done { text-decoration: line-through; color: var(--text3); }
+  .task-badge {
+    font-size: 10px; font-family: monospace; padding: 2px 7px;
+    border-radius: 99px; border: 1px solid; flex-shrink: 0;
+  }
+
+  .milestone-box {
+    margin: 12px 16px 16px; padding: 12px 14px;
+    border-radius: 12px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .milestone-box .m-icon { font-size: 18px; }
+  .milestone-box .m-label { font-size: 10px; font-family: monospace; margin-bottom: 3px; }
+  .milestone-box .m-text { font-size: 12px; line-height: 1.6; color: var(--text2); }
+
+  /* ── VOCAB PAGE ── */
+  .vocab-filter {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px;
+    scrollbar-width: none;
+  }
+  .vocab-filter::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text3); font-size: 12px; cursor: pointer; font-family: inherit;
+    transition: all 0.2s;
+  }
+  .filter-btn.active {
+    background: var(--orange); border-color: var(--orange); color: white;
+  }
+
+  /* Flashcard */
+  .card-wrap { perspective: 1200px; height: 200px; margin-bottom: 20px; cursor: pointer; }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px;
+    text-align: center;
+  }
+  .card-back { transform: rotateY(180deg); background: var(--surface2); }
+  .card-en { font-size: 32px; font-family: 'Playfair Display', serif; color: var(--text); margin-bottom: 8px; }
+  .card-phonetic { font-size: 14px; color: var(--text3); font-family: monospace; margin-bottom: 6px; }
+  .card-pos { font-size: 11px; padding: 3px 10px; border-radius: 99px; margin-bottom: 12px; }
+  .card-zh { font-size: 24px; color: var(--text); margin-bottom: 8px; }
+  .card-example { font-size: 12px; color: var(--text3); line-height: 1.6; font-style: italic; }
+  .card-hint { font-size: 12px; color: var(--text3); position: absolute; bottom: 14px; }
+
+  .card-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-nav-btn {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .card-nav-btn:active { background: var(--surface2); }
+  .card-counter { font-size: 13px; color: var(--text3); font-family: monospace; }
+
+  .vocab-actions { display: flex; gap: 10px; margin-bottom: 24px; }
+  .vocab-btn {
+    flex: 1; padding: 12px; border-radius: 14px; border: 1px solid;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+    transition: all 0.2s; font-weight: 600;
+  }
+  .vocab-btn.know { background: rgba(16,185,129,0.15); border-color: var(--green); color: var(--green); }
+  .vocab-btn.know:active { background: var(--green); color: white; }
+  .vocab-btn.review { background: rgba(249,115,22,0.15); border-color: var(--orange); color: var(--orange); }
+  .vocab-btn.review:active { background: var(--orange); color: white; }
+
+  .vocab-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 10px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 700; font-family: 'Playfair Display', serif; }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ── PROGRESS PAGE ── */
+  .prog-page-section { margin-bottom: 24px; }
+  .section-title {
+    font-size: 13px; color: var(--text3); letter-spacing: 0.1em;
+    font-family: monospace; margin-bottom: 12px; text-transform: uppercase;
+  }
+  .streak-box {
+    background: linear-gradient(135deg, rgba(249,115,22,0.2), rgba(236,72,153,0.2));
+    border: 1px solid rgba(249,115,22,0.3); border-radius: 20px;
+    padding: 24px; text-align: center;
+  }
+  .streak-num { font-size: 56px; font-family: 'Playfair Display', serif; color: var(--orange); line-height: 1; }
+  .streak-label { font-size: 14px; color: var(--text2); margin-top: 6px; }
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .week-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .week-day-label { font-size: 10px; color: var(--text3); font-family: monospace; }
+  .week-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); }
+  .week-dot.done { background: var(--orange); border-color: var(--orange); }
+  .tip-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: flex-start; border-left: 3px solid var(--orange); }
+  .tip-icon { font-size: 20px; }
+  .tip-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: calc(80px + var(--safe-bottom) + 12px); left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 99px; font-size: 13px; color: var(--text);
+    opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .install-banner {
+    background: linear-gradient(135deg, rgba(249,115,22,0.15), rgba(236,72,153,0.15));
+    border: 1px solid rgba(249,115,22,0.4); border-radius: 16px;
+    padding: 16px; margin-bottom: 16px; display: none;
+  }
+  .install-banner.show { display: block; }
+  .install-banner p { font-size: 13px; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+  .install-btn {
+    background: var(--orange); color: white; border: none; border-radius: 10px;
+    padding: 10px 20px; font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-label">英语学习路线图 · 零基础</div>
+  <h1>从零到流利 <span>12个月</span></h1>
+  <div class="prog-wrap">
+    <div class="prog-meta">
+      <span style="color:var(--text3);font-size:11px;font-family:monospace">总体进度</span>
+      <span id="totalPct" style="color:var(--orange);font-size:11px;font-family:monospace">0/25 · 0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="totalBar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div id="page-timeline" class="page active">
+  <div id="timeline-container"></div>
+</div>
+
+<div id="page-vocab" class="page">
+  <div class="vocab-filter" id="vocabFilter"></div>
+  <div class="vocab-stats">
+    <div class="stat-box"><div class="stat-num" id="statTotal" style="color:var(--blue)">0</div><div class="stat-label">本组词汇</div></div>
+    <div class="stat-box"><div class="stat-num" id="statKnow" style="color:var(--green)">0</div><div class="stat-label">已掌握</div></div>
+    <div class="stat-box"><div class="stat-num" id="statReview" style="color:var(--orange)">0</div><div class="stat-label">待复习</div></div>
+  </div>
+  <div class="card-nav">
+    <button class="card-nav-btn" onclick="prevCard()">‹</button>
+    <span class="card-counter" id="cardCounter">1 / 1</span>
+    <button class="card-nav-btn" onclick="nextCard()">›</button>
+  </div>
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card-inner" id="cardInner">
+      <div class="card-face">
+        <div class="card-en" id="cardEn"></div>
+        <div class="card-phonetic" id="cardPhonetic"></div>
+        <div class="card-pos" id="cardPos"></div>
+        <div class="card-hint">点击翻转查看中文 👆</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-zh" id="cardZh"></div>
+        <div class="card-example" id="cardExample"></div>
+        <div class="card-hint">再次点击查看英文 👆</div>
+      </div>
+    </div>
+  </div>
+  <div class="vocab-actions">
+    <button class="vocab-btn review" onclick="markReview()">🔁 再看看</button>
+    <button class="vocab-btn know" onclick="markKnow()">✓ 已掌握</button>
+  </div>
+</div>
+
+<div id="page-progress" class="page">
+  <div class="install-banner" id="installBanner">
+    <p>📱 将此应用添加到主屏幕，随时随地学英语，支持离线使用！</p>
+    <button class="install-btn" id="installBtn">添加到主屏幕</button>
+  </div>
+  <div class="prog-page-section">
+    <div class="section-title">学习连续打卡</div>
+    <div class="streak-box">
+      <div class="streak-num" id="streakNum">0</div>
+      <div class="streak-label">连续学习天数 🔥</div>
+    </div>
+  </div>
+  <div class="prog-page-section">
+    <div class="section-title">本周打卡</div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+  <div class="prog-page-section">
+    <div class="section-title">学习小贴士</div>
+    <div class="tip-card"><div class="tip-icon">⏱️</div><div class="tip-text">每次20分钟也够！坚持 > 时长，规律学习比偶尔长时间更有效。</div></div>
+    <div class="tip-card"><div class="tip-icon">🔁</div><div class="tip-text">复习优先于新内容。遗忘曲线是真实的，每周回顾旧知识。</div></div>
+    <div class="tip-card"><div class="tip-icon">👂</div><div class="tip-text">多听！哪怕听不懂，语感也在积累。推荐：VOA慢速英语。</div></div>
+    <div class="tip-card"><div class="tip-icon">😊</div><div class="tip-text">不怕出错。说错英语不丢人，沉默才会让你停滞。</div></div>
+    <div class="tip-card"><div class="tip-icon">🃏</div><div class="tip-text">每天翻10张词汇卡片，30天就能积累300个单词！</div></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchPage('timeline',this)">
+    <span class="icon">🗓️</span>时间轴
+  </button>
+  <button class="nav-btn" onclick="switchPage('vocab',this)">
+    <span class="icon">🃏</span>词汇卡
+  </button>
+  <button class="nav-btn" onclick="switchPage('progress',this)">
+    <span class="icon">📊</span>我的进度
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ──────────────────────────────────────
+// DATA
+// ──────────────────────────────────────
+const phases = [
+  {
+    id:1, month:"第1–2个月", label:"打基础", emoji:"🌱",
+    color:"#F97316", bg:"rgba(249,115,22,0.12)", border:"rgba(249,115,22,0.3)",
+    goal:"能听懂简单问候，认识基础词汇",
+    hours:"约32–64小时",
+    tasks:[
+      {text:"26个字母 + 基础发音规则（自然拼读法）", tag:"发音"},
+      {text:"数字 1–100、颜色、星期、月份", tag:"词汇"},
+      {text:"Hello / Thank you / I'm sorry 等礼貌用语", tag:"口语"},
+      {text:"am / is / are 基础句型", tag:"语法"},
+      {text:"每天用 Duolingo 练习15分钟", tag:"工具"},
+    ],
+    milestone:"能自我介绍：My name is ___, I'm from ___.",
+  },
+  {
+    id:2, month:"第3–4个月", label:"日常表达", emoji:"🗣️",
+    color:"#0EA5E9", bg:"rgba(14,165,233,0.12)", border:"rgba(14,165,233,0.3)",
+    goal:"能完成日常场景的基本对话",
+    hours:"约64–128小时",
+    tasks:[
+      {text:"500–800个高频单词", tag:"词汇"},
+      {text:"购物、点餐、问路等场景对话", tag:"口语"},
+      {text:"一般现在时、现在进行时", tag:"语法"},
+      {text:"听英语儿歌/看带字幕的简单视频", tag:"听力"},
+      {text:"每天用 Anki 卡片复习单词", tag:"工具"},
+    ],
+    milestone:"能在咖啡厅用英语完成一次点餐。",
+  },
+  {
+    id:3, month:"第5–7个月", label:"建立语感", emoji:"📖",
+    color:"#8B5CF6", bg:"rgba(139,92,246,0.12)", border:"rgba(139,92,246,0.3)",
+    goal:"能读懂简单文章，听懂慢速英语",
+    hours:"约128–224小时",
+    tasks:[
+      {text:"1500–2000词汇量", tag:"词汇"},
+      {text:"过去时 / 将来时 / 简单疑问句", tag:"语法"},
+      {text:"阅读简单英语绘本或 A1-A2 文章", tag:"阅读"},
+      {text:"收听 VOA Learning English（慢速版）", tag:"听力"},
+      {text:"尝试用英语写日记 3–5句", tag:"写作"},
+    ],
+    milestone:"能看懂一段简短英语新闻的大意。",
+  },
+  {
+    id:4, month:"第8–10个月", label:"流畅表达", emoji:"💬",
+    color:"#10B981", bg:"rgba(16,185,129,0.12)", border:"rgba(16,185,129,0.3)",
+    goal:"能就熟悉话题持续对话",
+    hours:"约224–320小时",
+    tasks:[
+      {text:"2500–3000词汇量", tag:"词汇"},
+      {text:"完成时、被动语态、条件句", tag:"语法"},
+      {text:"找 italki / Tandem 语伴练口语", tag:"口语"},
+      {text:"看 YouTube 英语视频（带英文字幕）", tag:"听力"},
+      {text:"写一段自我介绍或短文（100词）", tag:"写作"},
+    ],
+    milestone:"能和外国人聊旅行、爱好等话题超过5分钟。",
+  },
+  {
+    id:5, month:"第11–12个月+", label:"突破进阶", emoji:"🚀",
+    color:"#EC4899", bg:"rgba(236,72,153,0.12)", border:"rgba(236,72,153,0.3)",
+    goal:"接近 B1 水平，日常交流无障碍",
+    hours:"约320–400小时",
+    tasks:[
+      {text:"4000+ 词汇，掌握固定搭配和习语", tag:"词汇"},
+      {text:"看美剧/英剧（先中文字幕，再英文字幕）", tag:"听力"},
+      {text:"参加英语角或线上英语社群", tag:"口语"},
+      {text:"备考 CET-4 或 IELTS 基础", tag:"考试"},
+      {text:"用英语搜索你感兴趣的话题内容", tag:"沉浸"},
+    ],
+    milestone:"能看懂一部有英文字幕的电影，大致理解剧情。",
+  },
+];
+
+const vocabData = {
+  "问候打招呼": [
+    {en:"hello",phonetic:"/həˈloʊ/",pos:"感叹词",zh:"你好",example:"Hello! Nice to meet you."},
+    {en:"goodbye",phonetic:"/ˌɡʊdˈbaɪ/",pos:"感叹词",zh:"再见",example:"Goodbye! See you tomorrow."},
+    {en:"thank you",phonetic:"/ˈθæŋk juː/",pos:"短语",zh:"谢谢你",example:"Thank you for your help."},
+    {en:"sorry",phonetic:"/ˈsɒri/",pos:"形容词",zh:"对不起",example:"I'm sorry for being late."},
+    {en:"please",phonetic:"/pliːz/",pos:"副词",zh:"请",example:"Please sit down."},
+    {en:"excuse me",phonetic:"/ɪkˈskjuːz miː/",pos:"短语",zh:"打扰一下",example:"Excuse me, where is the station?"},
+    {en:"good morning",phonetic:"/ɡʊd ˈmɔːrnɪŋ/",pos:"短语",zh:"早上好",example:"Good morning! How are you?"},
+    {en:"good night",phonetic:"/ɡʊd naɪt/",pos:"短语",zh:"晚安",example:"Good night! Sweet dreams."},
+  ],
+  "数字与时间": [
+    {en:"one",phonetic:"/wʌn/",pos:"数词",zh:"一",example:"I have one brother."},
+    {en:"five",phonetic:"/faɪv/",pos:"数词",zh:"五",example:"There are five apples."},
+    {en:"ten",phonetic:"/ten/",pos:"数词",zh:"十",example:"I need ten minutes."},
+    {en:"today",phonetic:"/təˈdeɪ/",pos:"名词/副词",zh:"今天",example:"Today is Monday."},
+    {en:"tomorrow",phonetic:"/təˈmɒroʊ/",pos:"名词/副词",zh:"明天",example:"See you tomorrow."},
+    {en:"yesterday",phonetic:"/ˈjestərdeɪ/",pos:"名词/副词",zh:"昨天",example:"I was busy yesterday."},
+    {en:"hour",phonetic:"/aʊər/",pos:"名词",zh:"小时",example:"I study for one hour every day."},
+    {en:"minute",phonetic:"/ˈmɪnɪt/",pos:"名词",zh:"分钟",example:"Wait a minute, please."},
+  ],
+  "颜色与形状": [
+    {en:"red",phonetic:"/red/",pos:"形容词/名词",zh:"红色",example:"She is wearing a red dress."},
+    {en:"blue",phonetic:"/bluː/",pos:"形容词/名词",zh:"蓝色",example:"The sky is blue."},
+    {en:"green",phonetic:"/ɡriːn/",pos:"形容词/名词",zh:"绿色",example:"I like green vegetables."},
+    {en:"white",phonetic:"/waɪt/",pos:"形容词/名词",zh:"白色",example:"Snow is white."},
+    {en:"black",phonetic:"/blæk/",pos:"形容词/名词",zh:"黑色",example:"He has a black cat."},
+    {en:"big",phonetic:"/bɪɡ/",pos:"形容词",zh:"大的",example:"This is a very big house."},
+    {en:"small",phonetic:"/smɔːl/",pos:"形容词",zh:"小的",example:"My room is small but cozy."},
+    {en:"round",phonetic:"/raʊnd/",pos:"形容词",zh:"圆的",example:"The earth is round."},
+  ],
+  "日常动词": [
+    {en:"eat",phonetic:"/iːt/",pos:"动词",zh:"吃",example:"I eat breakfast every morning."},
+    {en:"drink",phonetic:"/drɪŋk/",pos:"动词",zh:"喝",example:"I drink coffee in the morning."},
+    {en:"go",phonetic:"/ɡoʊ/",pos:"动词",zh:"去",example:"I go to school by bus."},
+    {en:"come",phonetic:"/kʌm/",pos:"动词",zh:"来",example:"Come here, please."},
+    {en:"see",phonetic:"/siː/",pos:"动词",zh:"看/见",example:"I can see a rainbow."},
+    {en:"buy",phonetic:"/baɪ/",pos:"动词",zh:"买",example:"I want to buy some fruit."},
+    {en:"work",phonetic:"/wɜːrk/",pos:"动词",zh:"工作",example:"She works in a hospital."},
+    {en:"sleep",phonetic:"/sliːp/",pos:"动词",zh:"睡觉",example:"I sleep eight hours a day."},
+    {en:"read",phonetic:"/riːd/",pos:"动词",zh:"读",example:"I read books every night."},
+    {en:"write",phonetic:"/raɪt/",pos:"动词",zh:"写",example:"Please write your name here."},
+  ],
+  "购物场景": [
+    {en:"price",phonetic:"/praɪs/",pos:"名词",zh:"价格",example:"What's the price of this shirt?"},
+    {en:"cheap",phonetic:"/tʃiːp/",pos:"形容词",zh:"便宜的",example:"This bag is very cheap."},
+    {en:"expensive",phonetic:"/ɪkˈspensɪv/",pos:"形容词",zh:"贵的",example:"This watch is too expensive."},
+    {en:"discount",phonetic:"/ˈdɪskaʊnt/",pos:"名词",zh:"折扣",example:"Is there any discount?"},
+    {en:"receipt",phonetic:"/rɪˈsiːt/",pos:"名词",zh:"收据",example:"Can I have a receipt?"},
+    {en:"cash",phonetic:"/kæʃ/",pos:"名词",zh:"现金",example:"Do you accept cash?"},
+    {en:"size",phonetic:"/saɪz/",pos:"名词",zh:"尺码",example:"What size do you need?"},
+    {en:"try on",phonetic:"/traɪ ɒn/",pos:"短语动词",zh:"试穿",example:"Can I try on this jacket?"},
+  ],
+  "食物与餐厅": [
+    {en:"menu",phonetic:"/ˈmenjuː/",pos:"名词",zh:"菜单",example:"Can I see the menu, please?"},
+    {en:"order",phonetic:"/ˈɔːrdər/",pos:"动词/名词",zh:"点餐/订单",example:"I'd like to order a salad."},
+    {en:"delicious",phonetic:"/dɪˈlɪʃəs/",pos:"形容词",zh:"美味的",example:"This pizza is delicious!"},
+    {en:"hungry",phonetic:"/ˈhʌŋɡri/",pos:"形容词",zh:"饿的",example:"I'm very hungry now."},
+    {en:"water",phonetic:"/ˈwɔːtər/",pos:"名词",zh:"水",example:"A glass of water, please."},
+    {en:"bill",phonetic:"/bɪl/",pos:"名词",zh:"账单",example:"Can I have the bill?"},
+    {en:"vegetarian",phonetic:"/ˌvedʒəˈteriən/",pos:"形容词/名词",zh:"素食的/素食者",example:"Do you have vegetarian options?"},
+    {en:"recommend",phonetic:"/ˌrekəˈmend/",pos:"动词",zh:"推荐",example:"What do you recommend?"},
+  ],
+  "旅行与交通": [
+    {en:"airport",phonetic:"/ˈerpɔːrt/",pos:"名词",zh:"机场",example:"The airport is far from here."},
+    {en:"ticket",phonetic:"/ˈtɪkɪt/",pos:"名词",zh:"票",example:"I need to buy a train ticket."},
+    {en:"hotel",phonetic:"/hoʊˈtel/",pos:"名词",zh:"酒店",example:"Is there a hotel nearby?"},
+    {en:"passport",phonetic:"/ˈpæspɔːrt/",pos:"名词",zh:"护照",example:"Don't forget your passport."},
+    {en:"luggage",phonetic:"/ˈlʌɡɪdʒ/",pos:"名词",zh:"行李",example:"My luggage is too heavy."},
+    {en:"direction",phonetic:"/dɪˈrekʃən/",pos:"名词",zh:"方向",example:"Can you give me directions?"},
+    {en:"turn left",phonetic:"/tɜːrn left/",pos:"短语",zh:"向左转",example:"Turn left at the traffic light."},
+    {en:"straight",phonetic:"/streɪt/",pos:"副词",zh:"直走",example:"Go straight for two blocks."},
+  ],
+  "情绪与感受": [
+    {en:"happy",phonetic:"/ˈhæpi/",pos:"形容词",zh:"快乐的",example:"I feel happy today."},
+    {en:"sad",phonetic:"/sæd/",pos:"形容词",zh:"难过的",example:"She looks very sad."},
+    {en:"tired",phonetic:"/ˈtaɪərd/",pos:"形容词",zh:"疲惫的",example:"I'm really tired after work."},
+    {en:"excited",phonetic:"/ɪkˈsaɪtɪd/",pos:"形容词",zh:"兴奋的",example:"I'm excited about the trip."},
+    {en:"nervous",phonetic:"/ˈnɜːrvəs/",pos:"形容词",zh:"紧张的",example:"I always feel nervous before exams."},
+    {en:"surprised",phonetic:"/sərˈpraɪzd/",pos:"形容词",zh:"惊讶的",example:"I was surprised by the news."},
+    {en:"comfortable",phonetic:"/ˈkʌmfərtəbəl/",pos:"形容词",zh:"舒适的",example:"This sofa is very comfortable."},
+    {en:"confident",phonetic:"/ˈkɒnfɪdənt/",pos:"形容词",zh:"自信的",example:"Be confident when you speak."},
+  ],
+};
+
+// ──────────────────────────────────────
+// STATE
+// ──────────────────────────────────────
+let state = JSON.parse(localStorage.getItem('eng-pwa-state') || '{}');
+state.tasks = state.tasks || {};
+state.vocab = state.vocab || {};
+state.streak = state.streak || 0;
+state.lastStudy = state.lastStudy || null;
+state.studiedDays = state.studiedDays || [];
+
+function save() { localStorage.setItem('eng-pwa-state', JSON.stringify(state)); }
+
+// ──────────────────────────────────────
+// TIMELINE
+// ──────────────────────────────────────
+function renderTimeline() {
+  const container = document.getElementById('timeline-container');
+  container.innerHTML = '';
+  phases.forEach(p => {
+    const done = p.tasks.filter((_, i) => state.tasks[`${p.id}-${i}`]).length;
+    const div = document.createElement('div');
+    div.className = 'phase';
+    div.innerHTML = `
+      <div class="phase-head" id="head-${p.id}" onclick="togglePhase(${p.id})">
+        <div class="phase-dot" style="background:${p.bg};border-color:${p.color}">${p.emoji}</div>
+        <div class="phase-info">
+          <span class="phase-tag" style="color:${p.color};background:${p.bg};border-color:${p.border}">${p.month}</span>
+          <div class="phase-title">${p.label}</div>
+          <div class="phase-sub">${p.hours} · ${p.goal}</div>
+        </div>
+        <div class="phase-prog-mini">
+          <div class="count" style="color:${p.color}">${done}/${p.tasks.length}</div>
+          <div class="mini-bar"><div class="mini-fill" style="background:${p.color};width:${(done/p.tasks.length)*100}%"></div></div>
+        </div>
+      </div>
+      <div class="phase-body" id="body-${p.id}">
+        ${p.tasks.map((t,i) => {
+          const checked = !!state.tasks[`${p.id}-${i}`];
+          return `<div class="task-item" onclick="toggleTask(${p.id},${i})">
+            <div class="task-check${checked?' done':''}" style="border-color:${p.color};${checked?'background:'+p.color:''}">
+              ${checked?'✓':''}
+            </div>
+            <div class="task-text${checked?' done':''}">${t.text}</div>
+            <span class="task-badge" style="color:${p.color};background:${p.bg};border-color:${p.border}">${t.tag}</span>
+          </div>`;
+        }).join('')}
+        <div class="milestone-box" style="background:${p.bg};border:1px solid ${p.border}">
+          <div class="m-icon">🏆</div>
+          <div>
+            <div class="m-label" style="color:${p.color}">阶段里程碑</div>
+            <div class="m-text">${p.milestone}</div>
+          </div>
+        </div>
+      </div>`;
+    container.appendChild(div);
+  });
+  updateTotalProgress();
+}
+
+function togglePhase(id) {
+  const body = document.getElementById(`body-${id}`);
+  const head = document.getElementById(`head-${id}`);
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.phase-body').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.phase-head').forEach(h => h.classList.remove('open'));
+  if (!isOpen) { body.classList.add('open'); head.classList.add('open'); }
+}
+
+function toggleTask(phaseId, taskIdx) {
+  const key = `${phaseId}-${taskIdx}`;
+  state.tasks[key] = !state.tasks[key];
+  save();
+  updateStreak();
+  renderTimeline();
+  document.getElementById(`body-${phaseId}`).classList.add('open');
+  document.getElementById(`head-${phaseId}`).classList.add('open');
+  showToast(state.tasks[key] ? '✓ 完成！继续加油 🎉' : '已取消打勾');
+}
+
+function updateTotalProgress() {
+  const total = phases.reduce((a,p)=>a+p.tasks.length,0);
+  const done = Object.values(state.tasks).filter(Boolean).length;
+  const pct = Math.round((done/total)*100);
+  document.getElementById('totalBar').style.width = pct+'%';
+  document.getElementById('totalPct').textContent = `${done}/${total} · ${pct}%`;
+}
+
+// ──────────────────────────────────────
+// VOCAB
+// ──────────────────────────────────────
+const categories = Object.keys(vocabData);
+let currentCat = categories[0];
+let currentIdx = 0;
+let isFlipped = false;
+
+function renderVocabFilter() {
+  const wrap = document.getElementById('vocabFilter');
+  wrap.innerHTML = categories.map(c =>
+    `<button class="filter-btn${c===currentCat?' active':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCat(cat) {
+  currentCat = cat;
+  currentIdx = 0;
+  isFlipped = false;
+  renderVocabFilter();
+  renderCard();
+}
+
+function renderCard() {
+  const words = vocabData[currentCat];
+  const word = words[currentIdx];
+  document.getElementById('cardEn').textContent = word.en;
+  document.getElementById('cardPhonetic').textContent = word.phonetic;
+  document.getElementById('cardPos').textContent = word.pos;
+  const phase = phases.find(p=>p.color);
+  document.getElementById('cardPos').style.cssText = `background:rgba(249,115,22,0.15);color:var(--orange);border:1px solid rgba(249,115,22,0.3);border-radius:99px;font-size:11px;padding:3px 10px;margin-bottom:12px;display:inline-block;`;
+  document.getElementById('cardZh').textContent = word.zh;
+  document.getElementById('cardExample').textContent = '"' + word.example + '"';
+  document.getElementById('cardCounter').textContent = `${currentIdx+1} / ${words.length}`;
+  document.getElementById('cardInner').classList.remove('flipped');
+  isFlipped = false;
+  updateVocabStats();
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('cardInner').classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  const words = vocabData[currentCat];
+  currentIdx = (currentIdx+1) % words.length;
+  renderCard();
+}
+function prevCard() {
+  const words = vocabData[currentCat];
+  currentIdx = (currentIdx - 1 + words.length) % words.length;
+  renderCard();
+}
+
+function markKnow() {
+  const key = `${currentCat}-${currentIdx}`;
+  state.vocab[key] = 'know';
+  save(); updateStreak();
+  showToast('✓ 已掌握！');
+  nextCard();
+}
+function markReview() {
+  const key = `${currentCat}-${currentIdx}`;
+  state.vocab[key] = 'review';
+  save();
+  showToast('🔁 加入复习列表');
+  nextCard();
+}
+
+function updateVocabStats() {
+  const words = vocabData[currentCat];
+  let know = 0, review = 0;
+  words.forEach((_,i) => {
+    const v = state.vocab[`${currentCat}-${i}`];
+    if (v==='know') know++;
+    else if (v==='review') review++;
+  });
+  document.getElementById('statTotal').textContent = words.length;
+  document.getElementById('statKnow').textContent = know;
+  document.getElementById('statReview').textContent = review;
+}
+
+// ──────────────────────────────────────
+// PROGRESS / STREAK
+// ──────────────────────────────────────
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (!state.studiedDays.includes(today)) {
+    state.studiedDays.push(today);
+    const yesterday = new Date(Date.now()-86400000).toDateString();
+    if (state.lastStudy === yesterday || state.streak === 0) state.streak++;
+    else if (state.lastStudy !== today) state.streak = 1;
+    state.lastStudy = today;
+    save();
+  }
+  document.getElementById('streakNum').textContent = state.streak;
+}
+
+function renderWeekGrid() {
+  const grid = document.getElementById('weekGrid');
+  const days = ['日','一','二','三','四','五','六'];
+  const today = new Date();
+  grid.innerHTML = '';
+  for (let i=6; i>=0; i--) {
+    const d = new Date(today - i*86400000);
+    const ds = d.toDateString();
+    const studied = state.studiedDays.includes(ds);
+    const label = i===0 ? '今' : days[d.getDay()];
+    grid.innerHTML += `<div class="week-day">
+      <div class="week-day-label">${label}</div>
+      <div class="week-dot${studied?' done':''}"></div>
+    </div>`;
+  }
+}
+
+// ──────────────────────────────────────
+// NAV
+// ──────────────────────────────────────
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name==='progress') renderWeekGrid();
+}
+
+// ──────────────────────────────────────
+// TOAST
+// ──────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ──────────────────────────────────────
+// PWA INSTALL
+// ──────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (outcome === 'accepted') showToast('✓ 已添加到主屏幕！');
+    document.getElementById('installBanner').classList.remove('show');
+  }
+});
+
+// ──────────────────────────────────────
+// SWIPE GESTURE (vocab)
+// ──────────────────────────────────────
+let touchStartX = 0;
+document.getElementById('cardWrap').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+document.getElementById('cardWrap').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) { if (dx < 0) nextCard(); else prevCard(); }
+  else flipCard();
+});
+
+// ──────────────────────────────────────
+// INIT
+// ──────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+renderTimeline();
+renderVocabFilter();
+renderCard();
+updateStreak();
+</script>
+</body>
+</html>
